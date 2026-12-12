@@ -1,0 +1,2590 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="iPod Classic" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1e1e22" />
+  <title>iPod Classic</title>
+
+  <!-- Inline SVG App Icon & Dynamic Manifest for iOS/Android Fullscreen PWA -->
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
+  <link id="pwa-manifest" rel="manifest" href="" />
+
+  <!-- jsmediatags CDN for ID3 Metadata, Cover Art & USLT Lyrics Extraction -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <style>
+    :root {
+      --body-bg-1: #e4e5e9;
+      --body-bg-2: #bfc2c9;
+      --body-border: #9da1aa;
+      --body-shadow: rgba(0, 0, 0, 0.45);
+      --wheel-bg: #f6f7f9;
+      --wheel-border: #c5c8d0;
+      --wheel-text: #7d828c;
+      --center-btn-1: #e6e8ec;
+      --center-btn-2: #cfd2d9;
+      --screen-bezel: #141416;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --pad-scale: 1;
+      --wheel-scale: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background: #0f1013;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Main iPod Chassis - Fullscreen Responsive on Mobile, Classic Proportions on Desktop */
+    #ipod-chassis {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      max-width: 480px;
+      background: linear-gradient(145deg, var(--body-bg-1) 0%, var(--body-bg-2) 100%);
+      padding-top: calc(max(12px, var(--safe-top)) * var(--pad-scale));
+      padding-bottom: calc(max(14px, var(--safe-bottom)) * var(--pad-scale));
+      padding-left: calc(max(14px, var(--safe-left)) * var(--pad-scale));
+      padding-right: calc(max(14px, var(--safe-right)) * var(--pad-scale));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.65),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.25),
+        0 20px 50px var(--body-shadow);
+      transition: background 0.25s ease;
+    }
+
+    @media (min-width: 520px) and (min-height: 760px) {
+      #ipod-chassis {
+        height: min(94dvh, 840px);
+        width: min(92vw, 430px);
+        border-radius: 36px;
+        border: 2px solid var(--body-border);
+        padding: 22px 22px 26px;
+      }
+    }
+
+    /* Metallic Brushed Sheen Overlay */
+    #ipod-chassis::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(115deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.0) 45%, rgba(0,0,0,0.06) 100%);
+      z-index: 1;
+    }
+
+    /* Top LCD Screen Bezel */
+    #screen-bezel {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 47%;
+      min-height: 230px;
+      background: var(--screen-bezel);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.9),
+        0 1px 0 rgba(255, 255, 255, 0.5);
+      display: flex;
+      flex-direction: column;
+    }
+
+    #lcd-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      border-radius: 9px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      color: #111827;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Glass Glare Effect */
+    #lcd-screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 42%);
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Status Bar */
+    #status-bar {
+      height: 24px;
+      min-height: 24px;
+      background: linear-gradient(180deg, #f8fafc 0%, #dbe2ea 100%);
+      border-bottom: 1px solid #b8c2cc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e293b;
+      z-index: 20;
+    }
+
+    .status-left, .status-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 56px;
+    }
+    .status-right {
+      justify-content: flex-end;
+    }
+
+    #status-title {
+      flex: 1;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 4px;
+      font-size: 11.5px;
+      letter-spacing: -0.2px;
+    }
+
+    .play-indicator {
+      color: #2563eb;
+      font-size: 10px;
+      width: 12px;
+      display: inline-block;
+    }
+
+    .hold-badge {
+      display: none;
+      align-items: center;
+      gap: 2px;
+      background: #f59e0b;
+      color: #111;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 3px;
+      letter-spacing: 0.3px;
+    }
+    .hold-badge.active {
+      display: inline-flex;
+    }
+
+    /* Classic Battery Icon */
+    .battery-icon {
+      position: relative;
+      width: 20px;
+      height: 10px;
+      border: 1.5px solid #334155;
+      border-radius: 2px;
+      padding: 1px;
+      display: flex;
+      align-items: center;
+    }
+    .battery-icon::after {
+      content: "";
+      position: absolute;
+      right: -3.5px;
+      top: 2px;
+      width: 2px;
+      height: 4px;
+      background: #334155;
+      border-radius: 0 1px 1px 0;
+    }
+    .battery-fill {
+      width: 82%;
+      height: 100%;
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      border-radius: 1px;
+    }
+
+    /* Main Viewport Container inside LCD */
+    #screen-viewport {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    /* Split Screen Layout (Classic 6th Gen Main Menu Preview) */
+    .view-panel {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      background: #ffffff;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .menu-list-pane {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+    }
+    .menu-list-pane::-webkit-scrollbar {
+      display: none;
+    }
+    .split-mode .menu-list-pane {
+      width: 52%;
+      border-right: 1px solid #cbd5e1;
+    }
+
+    .preview-pane {
+      display: none;
+      width: 48%;
+      height: 100%;
+      background: linear-gradient(180deg, #eef2f7 0%, #dce3ec 100%);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .split-mode .preview-pane {
+      display: flex;
+    }
+
+    .preview-art {
+      width: 96px;
+      height: 96px;
+      border-radius: 6px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.22);
+      object-fit: cover;
+      background: #1e293b;
+      margin-bottom: 8px;
+      -webkit-box-reflect: below 2px linear-gradient(transparent 75%, rgba(255,255,255,0.28));
+    }
+    .preview-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #0f172a;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .preview-sub {
+      font-size: 10px;
+      color: #475569;
+      margin-top: 2px;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Menu Row Item */
+    .menu-item {
+      height: 30px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: #111827;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+      gap: 6px;
+    }
+    .menu-item-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+    .menu-item-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 3px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #e2e8f0;
+    }
+    .menu-item-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .menu-item-right {
+      font-size: 11px;
+      color: #64748b;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .menu-item.selected {
+      background: linear-gradient(180deg, #4b91f7 0%, #1d62d8 100%);
+      color: #ffffff;
+      border-bottom-color: #1d62d8;
+    }
+    .menu-item.selected .menu-item-right {
+      color: #e0f2fe;
+    }
+
+    /* Now Playing View */
+    .np-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 12px 8px;
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+    }
+
+    .np-main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .np-cover-wrap {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      flex-shrink: 0;
+      perspective: 600px;
+    }
+    .np-cover {
+      width: 100%;
+      height: 100%;
+      border-radius: 6px;
+      object-fit: cover;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+      transform: rotateY(8deg);
+      background: #1e293b;
+      -webkit-box-reflect: below 2px linear-gradient(transparent 78%, rgba(255,255,255,0.25));
+    }
+
+    .np-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+    .np-track-index {
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+    }
+    .np-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .np-artist {
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .np-album {
+      font-size: 11px;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .np-mode-pill {
+      margin-top: 3px;
+      display: inline-flex;
+      align-self: flex-start;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 99px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    /* Lyrics Subview inside Now Playing */
+    .np-lyrics-box {
+      flex: 1;
+      width: 100%;
+      overflow-y: auto;
+      touch-action: pan-y;
+      background: rgba(248, 250, 252, 0.92);
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #1e293b;
+      white-space: pre-wrap;
+      word-break: keep-all;
+    }
+    .np-lyrics-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      text-align: center;
+      color: #64748b;
+      font-size: 11.5px;
+      gap: 6px;
+    }
+
+    /* Progress & Volume Bar */
+    .np-bottom {
+      margin-top: 6px;
+    }
+    .bar-track {
+      position: relative;
+      width: 100%;
+      height: 9px;
+      background: #e2e8f0;
+      border: 1px solid #94a3b8;
+      border-radius: 5px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.18);
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+      border-radius: 4px;
+      transition: width 0.08s linear;
+    }
+    .bar-fill.scrub-mode {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+    }
+    .bar-fill.vol-mode {
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+    }
+    .np-times {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #475569;
+      margin-top: 3px;
+    }
+
+    /* 3D Cover Flow View */
+    .coverflow-container {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg, #111827 0%, #030712 68%, #1f2937 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0 10px;
+      color: #f8fafc;
+      overflow: hidden;
+      position: relative;
+    }
+    .cf-stage {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 750px;
+      transform-style: preserve-3d;
+    }
+    .cf-card {
+      position: absolute;
+      width: 112px;
+      height: 112px;
+      border-radius: 5px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.7);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+      -webkit-box-reflect: below 2px linear-gradient(transparent 72%, rgba(255,255,255,0.25));
+      cursor: pointer;
+    }
+    .cf-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .cf-info {
+      text-align: center;
+      z-index: 10;
+      padding: 0 14px;
+      width: 100%;
+    }
+    .cf-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cf-artist {
+      font-size: 10.5px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Management / Form Screens inside LCD (Touch-friendly when needed) */
+    .lcd-form-pane {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      touch-action: pan-y;
+      padding: 10px 12px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .lcd-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .lcd-card-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .lcd-btn {
+      appearance: none;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+      color: #ffffff;
+      cursor: pointer;
+      text-align: center;
+    }
+    .lcd-btn.secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    .lcd-btn.danger {
+      background: #ef4444;
+      color: #ffffff;
+    }
+    .lcd-input, .lcd-textarea, .lcd-select {
+      width: 100%;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-family: inherit;
+      background: #ffffff;
+      color: #0f172a;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .lcd-textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+    .color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Bottom Click Wheel Section */
+    #wheel-area {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 6px;
+    }
+
+    #click-wheel {
+      position: relative;
+      width: calc(min(68vw, 35dvh, 276px) * var(--wheel-scale));
+      height: calc(min(68vw, 35dvh, 276px) * var(--wheel-scale));
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, var(--wheel-bg) 0%, color-mix(in srgb, var(--wheel-bg) 88%, #000) 100%);
+      border: 1.5px solid var(--wheel-border);
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.22),
+        inset 0 2px 4px rgba(255, 255, 255, 0.7),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      cursor: grab;
+      transition: transform 0.08s ease;
+    }
+    #click-wheel:active {
+      cursor: grabbing;
+    }
+
+    .wheel-label {
+      position: absolute;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: var(--wheel-text);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wheel-menu {
+      top: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .wheel-play {
+      bottom: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+    }
+    .wheel-prev {
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+    }
+    .wheel-next {
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+    }
+
+    #center-button {
+      position: relative;
+      width: 36.5%;
+      height: 36.5%;
+      border-radius: 50%;
+      background: linear-gradient(145deg, var(--center-btn-1) 0%, var(--center-btn-2) 100%);
+      border: 1px solid var(--wheel-border);
+      box-shadow:
+        inset 0 2px 5px rgba(0, 0, 0, 0.16),
+        0 1px 2px rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      transition: transform 0.07s ease, filter 0.07s ease;
+    }
+    #center-button.pressed {
+      transform: scale(0.95);
+      filter: brightness(0.93);
+    }
+
+    /* Toast Notification inside LCD */
+    #lcd-toast {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: rgba(15, 23, 42, 0.88);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 99px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 45;
+      white-space: nowrap;
+      max-width: 90%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #lcd-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Hidden file inputs */
+    .hidden-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main id="ipod-chassis" aria-label="iPod Classic">
+    <!-- Top Screen Bezel -->
+    <section id="screen-bezel">
+      <div id="lcd-screen">
+        <!-- Status Bar -->
+        <header id="status-bar">
+          <div class="status-left">
+            <span id="status-play-icon" class="play-indicator">❚❚</span>
+            <span id="status-hold" class="hold-badge">🔒 HOLD</span>
+          </div>
+          <div id="status-title">iPod</div>
+          <div class="status-right">
+            <span id="status-clock">12:00</span>
+            <div class="battery-icon" title="Battery"><div class="battery-fill"></div></div>
+          </div>
+        </header>
+
+        <!-- Dynamic Viewport -->
+        <div id="screen-viewport"></div>
+
+        <!-- Toast Feedback -->
+        <div id="lcd-toast"></div>
+      </div>
+    </section>
+
+    <!-- Bottom Click Wheel -->
+    <section id="wheel-area">
+      <div id="click-wheel" role="region" aria-label="Click Wheel">
+        <div class="wheel-label wheel-menu">MENU</div>
+        <div class="wheel-label wheel-prev">◀◀</div>
+        <div class="wheel-label wheel-next">▶▶</div>
+        <div class="wheel-label wheel-play">▶❚❚</div>
+        <div id="center-button" role="button" aria-label="Select"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Hidden File Inputs -->
+  <input id="input-mp3" class="hidden-input" type="file" accept=".mp3,audio/mpeg,audio/*" multiple />
+  <input id="input-cover" class="hidden-input" type="file" accept="image/jpeg,image/png,image/webp,image/*" />
+  <input id="input-lyrics" class="hidden-input" type="file" accept=".lrc,.txt,text/plain" />
+
+  <audio id="audio-player" preload="metadata" playsinline></audio>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================
+         1. PWA Manifest & App Icon Setup (Fullscreen iOS & Android)
+      ========================================================= */
+      const retroIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#e5e7eb"/>
+            <stop offset="100%" stop-color="#9ca3af"/>
+          </linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="112" fill="url(#g)"/>
+        <rect x="96" y="48" width="320" height="190" rx="20" fill="#111827"/>
+        <rect x="110" y="62" width="292" height="162" rx="12" fill="#3b82f6"/>
+        <circle cx="256" cy="362" r="102" fill="#f9fafb" stroke="#9ca3af" stroke-width="6"/>
+        <circle cx="256" cy="362" r="36" fill="#d1d5db"/>
+      </svg>`;
+      const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(retroIconSvg);
+      document.getElementById('apple-touch-icon').href = iconDataUrl;
+
+      const manifestObj = {
+        name: 'iPod Classic',
+        short_name: 'iPod',
+        start_url: '.',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#0f1013',
+        theme_color: '#1e1e22',
+        icons: [
+          { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      document.getElementById('pwa-manifest').href = URL.createObjectURL(manifestBlob);
+
+      /* =========================================================
+         2. Retro Default Cover Art Generator
+      ========================================================= */
+      function generateRetroCover(seedText = 'iPod') {
+        let hash = 0;
+        for (let i = 0; i < seedText.length; i++) {
+          hash = seedText.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        const palettes = [
+          ['#2563eb', '#1e3a8a'],
+          ['#db2777', '#831843'],
+          ['#059669', '#064e3b'],
+          ['#d97706', '#78350f'],
+          ['#7c3aed', '#4c1d95'],
+          ['#334155', '#0f172a']
+        ];
+        const [c1, c2] = palettes[Math.abs(hash) % palettes.length];
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="300" height="300" fill="url(#bg)"/>
+          <circle cx="150" cy="140" r="76" fill="rgba(255,255,255,0.14)"/>
+          <circle cx="150" cy="140" r="24" fill="rgba(15,23,42,0.55)"/>
+          <path d="M168 85v75a22 22 0 1 1-14-20.5V98l42-10v16l-28 6z" fill="#ffffff" opacity="0.9"/>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      /* =========================================================
+         3. IndexedDB Persistence Layer
+      ========================================================= */
+      const DB_NAME = 'iPodClassicDB_v1';
+      const DB_VERSION = 1;
+      let db = null;
+
+      function openDatabase() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const database = e.target.result;
+            if (!database.objectStoreNames.contains('tracks')) {
+              database.createObjectStore('tracks', { keyPath: 'id' });
+            }
+            if (!database.objectStoreNames.contains('blobs')) {
+              // Stores audioBlob, embeddedCoverBlob, customCoverBlob by track id
+              database.createObjectStore('blobs', { keyPath: 'id' });
+            }
+            if (!database.objectStoreNames.contains('trackOverrides')) {
+              // Stores custom covers & custom lyrics for built-in or local tracks
+              database.createObjectStore('trackOverrides', { keyPath: 'id' });
+            }
+            if (!database.objectStoreNames.contains('playlists')) {
+              database.createObjectStore('playlists', { keyPath: 'id' });
+            }
+            if (!database.objectStoreNames.contains('settings')) {
+              database.createObjectStore('settings', { keyPath: 'key' });
+            }
+          };
+          req.onsuccess = (e) => {
+            db = e.target.result;
+            resolve(db);
+          };
+          req.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      function dbGetAll(storeName) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function dbGet(storeName, key) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function dbPut(storeName, value) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readwrite');
+          const req = tx.objectStore(storeName).put(value);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function dbDelete(storeName, key) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readwrite');
+          const req = tx.objectStore(storeName).delete(key);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function dbClearAll() {
+        return new Promise((resolve, reject) => {
+          const stores = ['tracks', 'blobs', 'trackOverrides', 'playlists', 'settings'];
+          const tx = db.transaction(stores, 'readwrite');
+          stores.forEach((s) => tx.objectStore(s).clear());
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      /* =========================================================
+         4. App State & Themes
+      ========================================================= */
+      const THEMES = {
+        silver: {
+          name: '클래식 실버',
+          body1: '#e4e5e9',
+          body2: '#bfc2c9',
+          border: '#9da1aa',
+          wheel: '#f6f7f9',
+          wheelBorder: '#c5c8d0',
+          wheelText: '#7d828c',
+          center1: '#e6e8ec',
+          center2: '#cfd2d9'
+        },
+        black: {
+          name: '클래식 블랙',
+          body1: '#35373d',
+          body2: '#1a1b1f',
+          border: '#111215',
+          wheel: '#24262b',
+          wheelBorder: '#141518',
+          wheelText: '#a1a6b0',
+          center1: '#2f3238',
+          center2: '#1f2126'
+        },
+        white: {
+          name: '클래식 화이트',
+          body1: '#ffffff',
+          body2: '#eceef2',
+          border: '#d1d5db',
+          wheel: '#e5e7eb',
+          wheelBorder: '#cbd5e1',
+          wheelText: '#6b7280',
+          center1: '#ffffff',
+          center2: '#f3f4f6'
+        }
+      };
+
+      const defaultSettings = {
+        theme: 'silver',
+        customBodyColor: '#3b82f6',
+        customWheelColor: '#f8fafc',
+        clickSound: true,
+        haptic: true,
+        hold: false,
+        padScale: 1.0,
+        wheelScale: 1.0
+      };
+
+      const state = {
+        settings: { ...defaultSettings },
+        builtinTracks: [],
+        localTracks: [],
+        overrides: {}, // { [trackId]: { customCoverUrl, lyrics } }
+        playlists: [],
+        allTracks: [],
+        activeObjectUrls: new Set(),
+
+        // Navigation Stack
+        navStack: [],
+        selectedIndex: 0,
+
+        // Audio & Playback
+        queue: [],
+        queueIndex: -1,
+        currentTrack: null,
+        isPlaying: false,
+        volume: 0.85,
+        npSubMode: 'cover', // 'cover' | 'lyrics' | 'scrub'
+        coverFlowIndex: 0,
+
+        // Target track for cover/lyrics modal action
+        targetTrackId: null
+      };
+
+      const audio = document.getElementById('audio-player');
+      audio.volume = state.volume;
+
+      /* =========================================================
+         5. Tactile Feedback: Web Audio Tick + Safe Vibrate
+      ========================================================= */
+      let audioCtx = null;
+      function playClickTick(isButton = false) {
+        if (state.settings.haptic && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          try {
+            navigator.vibrate(isButton ? 20 : 10);
+          } catch (_) {}
+        }
+        if (!state.settings.clickSound) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(isButton ? 950 : 1350, now);
+          osc.frequency.exponentialRampToValueAtTime(isButton ? 240 : 380, now + 0.016);
+
+          gain.gain.setValueAtTime(isButton ? 0.14 : 0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.02);
+        } catch (_) {}
+      }
+
+      /* =========================================================
+         6. Theme & Layout Application
+      ========================================================= */
+      function applySettings() {
+        const s = state.settings;
+        const root = document.documentElement;
+        if (s.theme === 'custom') {
+          root.style.setProperty('--body-bg-1', s.customBodyColor);
+          root.style.setProperty('--body-bg-2', shadeColor(s.customBodyColor, -24));
+          root.style.setProperty('--body-border', shadeColor(s.customBodyColor, -35));
+          root.style.setProperty('--wheel-bg', s.customWheelColor);
+          root.style.setProperty('--wheel-border', shadeColor(s.customWheelColor, -20));
+          root.style.setProperty('--wheel-text', isDarkColor(s.customWheelColor) ? '#cbd5e1' : '#64748b');
+          root.style.setProperty('--center-btn-1', s.customBodyColor);
+          root.style.setProperty('--center-btn-2', shadeColor(s.customBodyColor, -15));
+        } else {
+          const t = THEMES[s.theme] || THEMES.silver;
+          root.style.setProperty('--body-bg-1', t.body1);
+          root.style.setProperty('--body-bg-2', t.body2);
+          root.style.setProperty('--body-border', t.border);
+          root.style.setProperty('--wheel-bg', t.wheel);
+          root.style.setProperty('--wheel-border', t.wheelBorder);
+          root.style.setProperty('--wheel-text', t.wheelText);
+          root.style.setProperty('--center-btn-1', t.center1);
+          root.style.setProperty('--center-btn-2', t.center2);
+        }
+
+        root.style.setProperty('--pad-scale', String(s.padScale || 1));
+        root.style.setProperty('--wheel-scale', String(s.wheelScale || 1));
+
+        const holdEl = document.getElementById('status-hold');
+        if (holdEl) holdEl.classList.toggle('active', !!s.hold);
+      }
+
+      function shadeColor(hex, percent) {
+        const num = parseInt(hex.replace('#', ''), 16);
+        if (isNaN(num)) return hex;
+        const amt = Math.round(2.55 * percent);
+        const R = Math.min(255, Math.max(0, (num >> 16) + amt));
+        const G = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amt));
+        const B = Math.min(255, Math.max(0, (num & 0x0000FF) + amt));
+        return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+      }
+
+      function isDarkColor(hex) {
+        const num = parseInt(hex.replace('#', ''), 16);
+        if (isNaN(num)) return false;
+        const r = (num >> 16) & 255;
+        const g = (num >> 8) & 255;
+        const b = num & 255;
+        return (r * 299 + g * 587 + b * 114) / 1000 < 128;
+      }
+
+      async function saveSetting(key, value) {
+        state.settings[key] = value;
+        applySettings();
+        await dbPut('settings', { key, value });
+      }
+
+      /* =========================================================
+         7. Library Merging & Cover Priority Resolution
+         Priority: Custom Cover > MP3 Embedded Cover > Built-in/Retro Cover
+      ========================================================= */
+      function resolveCoverUrl(track) {
+        const ov = state.overrides[track.id];
+        if (ov && ov.customCoverUrl) return ov.customCoverUrl;
+        if (track.embeddedCoverUrl) return track.embeddedCoverUrl;
+        if (track.cover) return track.cover;
+        return track.fallbackCover;
+      }
+
+      function resolveLyrics(track) {
+        const ov = state.overrides[track.id];
+        if (ov && typeof ov.lyrics === 'string' && ov.lyrics.trim().length > 0) {
+          return ov.lyrics;
+        }
+        return track.lyrics || '';
+      }
+
+      function rebuildMergedLibrary() {
+        const combined = [...state.builtinTracks, ...state.localTracks];
+        combined.forEach((t) => {
+          if (!t.fallbackCover) t.fallbackCover = generateRetroCover(t.album || t.title || t.id);
+          t.displayCover = resolveCoverUrl(t);
+          t.displayLyrics = resolveLyrics(t);
+        });
+        state.allTracks = combined;
+      }
+
+      async function loadBuiltinTracks() {
+        try {
+          const res = await fetch('./tracks.json', { cache: 'no-cache' });
+          if (!res.ok) throw new Error('tracks.json not found');
+          const data = await res.json();
+          if (Array.isArray(data)) {
+            state.builtinTracks = data.map((item, idx) => ({
+              id: String(item.id || `builtin_${idx + 1}`),
+              title: item.title || `Track ${idx + 1}`,
+              artist: item.artist || 'Unknown Artist',
+              album: item.album || 'Unknown Album',
+              src: item.src || '',
+              cover: item.cover || '',
+              lyrics: item.lyrics || '',
+              isLocal: false
+            }));
+            return;
+          }
+        } catch (_) {
+          // Fallback sample library when ./tracks.json is not yet placed in local preview
+          state.builtinTracks = [
+            {
+              id: '001',
+              title: 'Midnight Click Wheel',
+              artist: 'Retro Wave',
+              album: '2007 Classics',
+              src: '',
+              cover: '',
+              lyrics: '[00:00.00] tracks.json 파일을 배포 폴더에 추가하면\n[00:04.00] 기본 80곡 라이브러리가 자동으로 로드됩니다.\n[00:08.00] 지금은 [음악 및 커버 추가] 메뉴에서\n[00:12.00] 내 기기의 MP3 파일을 바로 추가해 감상할 수 있습니다.',
+              isLocal: false
+            }
+          ];
+        }
+      }
+
+      async function hydrateFromIndexedDB() {
+        const [savedSettings, savedTracks, savedOverrides, savedPlaylists] = await Promise.all([
+          dbGetAll('settings'),
+          dbGetAll('tracks'),
+          dbGetAll('trackOverrides'),
+          dbGetAll('playlists')
+        ]);
+
+        savedSettings.forEach((row) => {
+          state.settings[row.key] = row.value;
+        });
+
+        // Hydrate overrides (customCoverBlob -> ObjectURL, lyrics)
+        state.overrides = {};
+        for (const ov of savedOverrides) {
+          let customCoverUrl = '';
+          if (ov.customCoverBlob instanceof Blob) {
+            customCoverUrl = URL.createObjectURL(ov.customCoverBlob);
+            state.activeObjectUrls.add(customCoverUrl);
+          } else if (typeof ov.customCoverDataUrl === 'string') {
+            customCoverUrl = ov.customCoverDataUrl;
+          }
+          state.overrides[ov.id] = {
+            customCoverUrl,
+            lyrics: ov.lyrics || ''
+          };
+        }
+
+        // Hydrate local tracks metadata (audio blob loaded lazily on play!)
+        state.localTracks = [];
+        for (const tr of savedTracks) {
+          let embeddedCoverUrl = '';
+          const blobEntry = await dbGet('blobs', tr.id);
+          if (blobEntry && blobEntry.embeddedCoverBlob instanceof Blob) {
+            embeddedCoverUrl = URL.createObjectURL(blobEntry.embeddedCoverBlob);
+            state.activeObjectUrls.add(embeddedCoverUrl);
+          }
+          state.localTracks.push({
+            ...tr,
+            embeddedCoverUrl,
+            isLocal: true
+          });
+        }
+
+        state.playlists = savedPlaylists;
+        rebuildMergedLibrary();
+      }
+
+      /* =========================================================
+         8. ID3 Tag Extraction via jsmediatags
+      ========================================================= */
+      function parseId3Tags(file) {
+        return new Promise((resolve) => {
+          const fallbackName = file.name.replace(/\.[^/.]+$/, '');
+          if (!window.jsmediatags) {
+            resolve({ title: fallbackName, artist: '알 수 없는 아티스트', album: '알 수 없는 앨범', pictureBlob: null, lyrics: '' });
+            return;
+          }
+          window.jsmediatags.read(file, {
+            onSuccess: (tag) => {
+              const tags = tag.tags || {};
+              const title = (tags.title && String(tags.title).trim()) || fallbackName;
+              const artist = (tags.artist && String(tags.artist).trim()) || '알 수 없는 아티스트';
+              const album = (tags.album && String(tags.album).trim()) || '알 수 없는 앨범';
+
+              let pictureBlob = null;
+              if (tags.picture && tags.picture.data) {
+                try {
+                  const byteArray = new Uint8Array(tags.picture.data);
+                  pictureBlob = new Blob([byteArray], { type: tags.picture.format || 'image/jpeg' });
+                } catch (_) {}
+              }
+
+              let lyrics = '';
+              if (tags.USLT) {
+                if (typeof tags.USLT === 'string') lyrics = tags.USLT;
+                else if (tags.USLT.data && tags.USLT.data.lyrics) lyrics = tags.USLT.data.lyrics;
+                else if (tags.USLT.lyrics) lyrics = tags.USLT.lyrics;
+              } else if (tags.lyrics) {
+                lyrics = typeof tags.lyrics === 'string' ? tags.lyrics : (tags.lyrics.lyrics || '');
+              }
+
+              resolve({ title, artist, album, pictureBlob, lyrics: String(lyrics || '').trim() });
+            },
+            onError: () => {
+              resolve({ title: fallbackName, artist: '알 수 없는 아티스트', album: '알 수 없는 앨범', pictureBlob: null, lyrics: '' });
+            }
+          });
+        });
+      }
+
+      /* =========================================================
+         9. Audio Playback & MediaSession Integration
+      ========================================================= */
+      let currentAudioBlobUrl = null;
+
+      async function playTrackFromQueue(queue, index) {
+        if (!queue || !queue.length || index < 0 || index >= queue.length) return;
+        state.queue = queue;
+        state.queueIndex = index;
+        const track = queue[index];
+        state.currentTrack = track;
+        state.npSubMode = 'cover';
+
+        if (currentAudioBlobUrl) {
+          URL.revokeObjectURL(currentAudioBlobUrl);
+          currentAudioBlobUrl = null;
+        }
+
+        let playSrc = track.src;
+        if (track.isLocal) {
+          const blobEntry = await dbGet('blobs', track.id);
+          if (!blobEntry || !blobEntry.audioBlob) {
+            showToast('오디오 파일을 찾을 수 없습니다');
+            return;
+          }
+          currentAudioBlobUrl = URL.createObjectURL(blobEntry.audioBlob);
+          playSrc = currentAudioBlobUrl;
+        }
+
+        if (!playSrc) {
+          showToast('재생 가능한 음원 경로가 없습니다');
+          updateStatusBar();
+          renderCurrentView();
+          return;
+        }
+
+        audio.src = playSrc;
+        try {
+          await audio.play();
+          state.isPlaying = true;
+        } catch (err) {
+          state.isPlaying = false;
+          showToast('재생을 시작하려면 ▶❚❚ 버튼을 누르세요');
+        }
+
+        updateMediaSession();
+        updateStatusBar();
+        if (currentView().type === 'nowplaying') {
+          renderCurrentView();
+        }
+      }
+
+      function togglePlayPause() {
+        if (!state.currentTrack) {
+          if (state.allTracks.length > 0) {
+            playTrackFromQueue(state.allTracks, 0);
+            pushView({ type: 'nowplaying', title: '지금 재생 중' });
+          }
+          return;
+        }
+        if (audio.paused) {
+          audio.play().then(() => {
+            state.isPlaying = true;
+            updateMediaSession();
+            updateStatusBar();
+          }).catch(() => {});
+        } else {
+          audio.pause();
+          state.isPlaying = false;
+          updateMediaSession();
+          updateStatusBar();
+        }
+      }
+
+      function playNextTrack() {
+        if (!state.queue.length) return;
+        const nextIdx = (state.queueIndex + 1) % state.queue.length;
+        playTrackFromQueue(state.queue, nextIdx);
+      }
+
+      function playPrevTrack() {
+        if (!state.queue.length) return;
+        if (audio.currentTime > 3) {
+          audio.currentTime = 0;
+          return;
+        }
+        const prevIdx = (state.queueIndex - 1 + state.queue.length) % state.queue.length;
+        playTrackFromQueue(state.queue, prevIdx);
+      }
+
+      function updateMediaSession() {
+        if (!('mediaSession' in navigator) || !state.currentTrack) return;
+        const t = state.currentTrack;
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: t.title,
+            artist: t.artist,
+            album: t.album,
+            artwork: [
+              { src: t.displayCover, sizes: '512x512', type: 'image/png' }
+            ]
+          });
+          navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
+          navigator.mediaSession.setActionHandler('play', () => togglePlayPause());
+          navigator.mediaSession.setActionHandler('pause', () => togglePlayPause());
+          navigator.mediaSession.setActionHandler('previoustrack', () => playPrevTrack());
+          navigator.mediaSession.setActionHandler('nexttrack', () => playNextTrack());
+          navigator.mediaSession.setActionHandler('seekto', (details) => {
+            if (typeof details.seekTime === 'number' && isFinite(audio.duration)) {
+              audio.currentTime = details.seekTime;
+            }
+          });
+        } catch (_) {}
+      }
+
+      audio.addEventListener('play', () => { state.isPlaying = true; updateStatusBar(); });
+      audio.addEventListener('pause', () => { state.isPlaying = false; updateStatusBar(); });
+      audio.addEventListener('ended', () => { playNextTrack(); });
+      audio.addEventListener('timeupdate', () => {
+        if (currentView().type === 'nowplaying') {
+          updateNowPlayingProgressDOM();
+        }
+      });
+
+      /* =========================================================
+         10. Hierarchical Menu & View Navigation
+      ========================================================= */
+      function currentView() {
+        return state.navStack[state.navStack.length - 1];
+      }
+
+      function pushView(viewObj) {
+        viewObj.savedIndex = 0;
+        if (state.navStack.length > 0) {
+          currentView().savedIndex = state.selectedIndex;
+        }
+        state.navStack.push(viewObj);
+        state.selectedIndex = 0;
+        renderCurrentView('forward');
+      }
+
+      function popView() {
+        if (state.navStack.length <= 1) return;
+        state.navStack.pop();
+        state.selectedIndex = currentView().savedIndex || 0;
+        renderCurrentView('back');
+      }
+
+      function getMenuItemsForView(view) {
+        switch (view.type) {
+          case 'main':
+            return [
+              { label: '음악', arrow: true, action: () => pushView({ type: 'music', title: '음악' }) },
+              { label: '지금 재생 중', arrow: true, action: () => pushView({ type: 'nowplaying', title: '지금 재생 중' }) },
+              { label: '커버 플로우', arrow: true, action: () => pushView({ type: 'coverflow', title: '커버 플로우' }) },
+              { label: '음악 및 커버 추가', arrow: true, action: () => pushView({ type: 'manage', title: '음악 및 커버 추가' }) },
+              { label: '설정', arrow: true, action: () => pushView({ type: 'settings', title: '설정' }) }
+            ];
+
+          case 'music':
+            return [
+              { label: '플레이리스트', right: `${state.playlists.length}`, arrow: true, action: () => pushView({ type: 'playlists', title: '플레이리스트' }) },
+              { label: '아티스트', arrow: true, action: () => pushView({ type: 'artists', title: '아티스트' }) },
+              { label: '앨범', arrow: true, action: () => pushView({ type: 'albums', title: '앨범' }) },
+              { label: '노래', right: `${state.allTracks.length}`, arrow: true, action: () => pushView({ type: 'songs', title: '모든 노래', tracks: state.allTracks }) },
+              { label: '커버 플로우', arrow: true, action: () => pushView({ type: 'coverflow', title: '커버 플로우' }) }
+            ];
+
+          case 'playlists': {
+            const items = [
+              {
+                label: '+ 새 플레이리스트 만들기',
+                arrow: true,
+                action: () => pushView({ type: 'playlist_create', title: '새 플레이리스트' })
+              }
+            ];
+            state.playlists.forEach((pl) => {
+              items.push({
+                label: pl.name,
+                right: `${pl.trackIds.length}곡`,
+                arrow: true,
+                action: () => pushView({ type: 'playlist_detail', title: pl.name, playlistId: pl.id })
+              });
+            });
+            return items;
+          }
+
+          case 'playlist_detail': {
+            const pl = state.playlists.find((p) => p.id === view.playlistId);
+            if (!pl) return [];
+            const plTracks = pl.trackIds
+              .map((id) => state.allTracks.find((t) => t.id === id))
+              .filter(Boolean);
+
+            const items = [
+              {
+                label: '▶ 플레이리스트 전체 재생',
+                arrow: false,
+                action: () => {
+                  if (plTracks.length === 0) {
+                    showToast('재생할 곡이 없습니다');
+                    return;
+                  }
+                  playTrackFromQueue(plTracks, 0);
+                  pushView({ type: 'nowplaying', title: '지금 재생 중' });
+                }
+              },
+              {
+                label: '⚙ 플레이리스트 편집 (곡 추가/순서/삭제)',
+                arrow: true,
+                action: () => pushView({ type: 'playlist_edit', title: pl.name, playlistId: pl.id })
+              }
+            ];
+
+            plTracks.forEach((t, idx) => {
+              items.push({
+                label: t.title,
+                thumb: t.displayCover,
+                right: t.artist,
+                action: () => {
+                  playTrackFromQueue(plTracks, idx);
+                  pushView({ type: 'nowplaying', title: '지금 재생 중' });
+                }
+              });
+            });
+            return items;
+          }
+
+          case 'artists': {
+            const map = new Map();
+            state.allTracks.forEach((t) => {
+              const key = t.artist || '알 수 없는 아티스트';
+              if (!map.has(key)) map.set(key, []);
+              map.get(key).push(t);
+            });
+            return Array.from(map.entries())
+              .sort((a, b) => a[0].localeCompare(b[0], 'ko'))
+              .map(([artist, tracks]) => ({
+                label: artist,
+                thumb: tracks[0].displayCover,
+                right: `${tracks.length}곡`,
+                arrow: true,
+                action: () => pushView({ type: 'songs', title: artist, tracks })
+              }));
+          }
+
+          case 'albums': {
+            const map = new Map();
+            state.allTracks.forEach((t) => {
+              const key = t.album || '알 수 없는 앨범';
+              if (!map.has(key)) map.set(key, []);
+              map.get(key).push(t);
+            });
+            return Array.from(map.entries())
+              .sort((a, b) => a[0].localeCompare(b[0], 'ko'))
+              .map(([album, tracks]) => ({
+                label: album,
+                thumb: tracks[0].displayCover,
+                right: `${tracks.length}곡`,
+                arrow: true,
+                action: () => pushView({ type: 'songs', title: album, tracks })
+              }));
+          }
+
+          case 'songs': {
+            const list = view.tracks || state.allTracks;
+            return list.map((t, idx) => ({
+              label: t.title,
+              thumb: t.displayCover,
+              right: t.artist,
+              track: t,
+              action: () => {
+                playTrackFromQueue(list, idx);
+                pushView({ type: 'nowplaying', title: '지금 재생 중' });
+              }
+            }));
+          }
+
+          case 'manage':
+            return [
+              {
+                label: '📂 내 기기 MP3 파일 추가',
+                arrow: true,
+                action: () => document.getElementById('input-mp3').click()
+              },
+              {
+                label: '🖼 곡별 앨범 사진 선택 / 교체',
+                arrow: true,
+                action: () => pushView({ type: 'pick_track_cover', title: '앨범 사진 변경' })
+              },
+              {
+                label: '📝 곡별 가사 입력 / .lrc 불러오기',
+                arrow: true,
+                action: () => pushView({ type: 'pick_track_lyrics', title: '가사 편집' })
+              },
+              {
+                label: '🗑 저장된 로컬 곡 삭제',
+                right: `${state.localTracks.length}곡`,
+                arrow: true,
+                action: () => pushView({ type: 'delete_local_tracks', title: '로컬 곡 삭제' })
+              }
+            ];
+
+          case 'pick_track_cover':
+            return state.allTracks.map((t) => ({
+              label: t.title,
+              thumb: t.displayCover,
+              right: '변경',
+              arrow: true,
+              action: () => {
+                state.targetTrackId = t.id;
+                document.getElementById('input-cover').click();
+              }
+            }));
+
+          case 'pick_track_lyrics':
+            return state.allTracks.map((t) => ({
+              label: t.title,
+              thumb: t.displayCover,
+              right: t.displayLyrics ? '가사 있음' : '없음',
+              arrow: true,
+              action: () => pushView({ type: 'edit_lyrics_form', title: t.title, trackId: t.id })
+            }));
+
+          case 'delete_local_tracks':
+            if (state.localTracks.length === 0) {
+              return [{ label: '추가된 로컬 곡이 없습니다', action: () => popView() }];
+            }
+            return state.localTracks.map((t) => ({
+              label: t.title,
+              thumb: t.displayCover,
+              right: '삭제',
+              action: async () => {
+                await dbDelete('tracks', t.id);
+                await dbDelete('blobs', t.id);
+                await dbDelete('trackOverrides', t.id);
+                state.localTracks = state.localTracks.filter((x) => x.id !== t.id);
+                delete state.overrides[t.id];
+                rebuildMergedLibrary();
+                showToast(`"${t.title}" 삭제됨`);
+                renderCurrentView();
+              }
+            }));
+
+          case 'settings':
+            return [
+              {
+                label: '테마 색상',
+                right: state.settings.theme === 'custom' ? '커스텀' : (THEMES[state.settings.theme]?.name || '실버'),
+                arrow: true,
+                action: () => pushView({ type: 'theme_settings', title: '테마 및 커스텀 컬러' })
+              },
+              {
+                label: '클릭음 사운드',
+                right: state.settings.clickSound ? 'ON' : 'OFF',
+                action: async () => {
+                  await saveSetting('clickSound', !state.settings.clickSound);
+                  renderCurrentView();
+                }
+              },
+              {
+                label: '햅틱 진동 피드백',
+                right: state.settings.haptic ? 'ON' : 'OFF',
+                action: async () => {
+                  await saveSetting('haptic', !state.settings.haptic);
+                  renderCurrentView();
+                }
+              },
+              {
+                label: 'HOLD 스위치 잠금',
+                right: state.settings.hold ? '잠금됨' : '해제됨',
+                action: async () => {
+                  await saveSetting('hold', !state.settings.hold);
+                  showToast(state.settings.hold ? 'HOLD 잠금 활성화' : 'HOLD 잠금 해제');
+                  renderCurrentView();
+                }
+              },
+              {
+                label: '화면 여백 / 휠 비율 조정',
+                arrow: true,
+                action: () => pushView({ type: 'layout_settings', title: '비율 및 여백 조정' })
+              },
+              {
+                label: '전체 데이터 및 라이브러리 초기화',
+                right: '초기화',
+                action: async () => {
+                  if (!confirm('추가한 로컬 MP3, 커버, 가사, 플레이리스트, 설정을 모두 초기화할까요?')) return;
+                  await dbClearAll();
+                  state.localTracks = [];
+                  state.overrides = {};
+                  state.playlists = [];
+                  state.settings = { ...defaultSettings };
+                  applySettings();
+                  rebuildMergedLibrary();
+                  showToast('라이브러리가 초기화되었습니다');
+                  renderCurrentView();
+                }
+              }
+            ];
+
+          default:
+            return [];
+        }
+      }
+
+      /* =========================================================
+         11. LCD Screen Renderer
+      ========================================================= */
+      const viewportEl = document.getElementById('screen-viewport');
+
+      function updateStatusBar() {
+        const iconEl = document.getElementById('status-play-icon');
+        const titleEl = document.getElementById('status-title');
+        iconEl.textContent = state.isPlaying ? '▶' : '❚❚';
+        const v = currentView();
+        titleEl.textContent = v ? v.title : 'iPod';
+      }
+
+      function renderCurrentView(direction = 'none') {
+        updateStatusBar();
+        const view = currentView();
+        if (!view) return;
+
+        const panel = document.createElement('div');
+        panel.className = 'view-panel';
+
+        if (view.type === 'nowplaying') {
+          renderNowPlaying(panel);
+        } else if (view.type === 'coverflow') {
+          renderCoverFlow(panel);
+        } else if (view.type === 'theme_settings') {
+          renderThemeForm(panel);
+        } else if (view.type === 'layout_settings') {
+          renderLayoutForm(panel);
+        } else if (view.type === 'edit_lyrics_form') {
+          renderLyricsForm(panel, view.trackId);
+        } else if (view.type === 'playlist_create') {
+          renderCreatePlaylistForm(panel);
+        } else if (view.type === 'playlist_edit') {
+          renderEditPlaylistForm(panel, view.playlistId);
+        } else {
+          renderListMenu(panel, view);
+        }
+
+        // Slide transition
+        if (direction === 'forward' || direction === 'back') {
+          const oldPanel = viewportEl.firstElementChild;
+          panel.style.transform = direction === 'forward' ? 'translateX(100%)' : 'translateX(-100%)';
+          viewportEl.appendChild(panel);
+          requestAnimationFrame(() => {
+            panel.style.transform = 'translateX(0)';
+            if (oldPanel) {
+              oldPanel.style.transform = direction === 'forward' ? 'translateX(-35%)' : 'translateX(100%)';
+              setTimeout(() => oldPanel.remove(), 230);
+            }
+          });
+        } else {
+          viewportEl.innerHTML = '';
+          viewportEl.appendChild(panel);
+        }
+      }
+
+      function renderListMenu(panel, view) {
+        const items = getMenuItemsForView(view);
+        if (state.selectedIndex >= items.length) state.selectedIndex = Math.max(0, items.length - 1);
+
+        const isSplit = view.type === 'main';
+        if (isSplit) panel.classList.add('split-mode');
+
+        const listPane = document.createElement('div');
+        listPane.className = 'menu-list-pane';
+
+        items.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'menu-item' + (idx === state.selectedIndex ? ' selected' : '');
+          row.dataset.index = idx;
+
+          const left = document.createElement('div');
+          left.className = 'menu-item-left';
+          if (item.thumb) {
+            const img = document.createElement('img');
+            img.className = 'menu-item-thumb';
+            img.src = item.thumb;
+            img.loading = 'lazy';
+            left.appendChild(img);
+          }
+          const lbl = document.createElement('span');
+          lbl.className = 'menu-item-label';
+          lbl.textContent = item.label;
+          left.appendChild(lbl);
+
+          const right = document.createElement('div');
+          right.className = 'menu-item-right';
+          if (item.right) {
+            const rTxt = document.createElement('span');
+            rTxt.textContent = item.right;
+            right.appendChild(rTxt);
+          }
+          if (item.arrow) {
+            const arr = document.createElement('span');
+            arr.textContent = '›';
+            arr.style.fontSize = '15px';
+            right.appendChild(arr);
+          }
+
+          row.appendChild(left);
+          row.appendChild(right);
+
+          // Direct tap on LCD row also works smoothly
+          row.addEventListener('click', () => {
+            if (state.settings.hold) return;
+            state.selectedIndex = idx;
+            playClickTick(true);
+            if (item.action) item.action();
+          });
+
+          listPane.appendChild(row);
+        });
+
+        panel.appendChild(listPane);
+
+        if (isSplit) {
+          const preview = document.createElement('div');
+          preview.className = 'preview-pane';
+          const sample = state.currentTrack || state.allTracks[0];
+          const art = document.createElement('img');
+          art.className = 'preview-art';
+          art.src = sample ? sample.displayCover : generateRetroCover('iPod');
+          const pTitle = document.createElement('div');
+          pTitle.className = 'preview-title';
+          pTitle.textContent = sample ? sample.title : 'iPod Classic';
+          const pSub = document.createElement('div');
+          pSub.className = 'preview-sub';
+          pSub.textContent = sample ? `${sample.artist} · ${state.allTracks.length}곡` : '준비됨';
+          preview.appendChild(art);
+          preview.appendChild(pTitle);
+          preview.appendChild(pSub);
+          panel.appendChild(preview);
+        }
+
+        requestAnimationFrame(() => scrollSelectedIntoView(listPane));
+      }
+
+      function scrollSelectedIntoView(listPane) {
+        const sel = listPane.querySelector('.menu-item.selected');
+        if (sel) {
+          sel.scrollIntoView({ block: 'nearest' });
+        }
+      }
+
+      function updateMenuSelectionOnly(delta) {
+        const view = currentView();
+        if (!view) return;
+
+        if (view.type === 'nowplaying') {
+          if (state.npSubMode === 'scrub') {
+            if (isFinite(audio.duration) && audio.duration > 0) {
+              audio.currentTime = Math.min(audio.duration, Math.max(0, audio.currentTime + delta * 3));
+              updateNowPlayingProgressDOM();
+            }
+          } else {
+            state.volume = Math.min(1, Math.max(0, +(state.volume + delta * 0.05).toFixed(2)));
+            audio.volume = state.volume;
+            showToast(`볼륨 ${Math.round(state.volume * 100)}%`);
+          }
+          return;
+        }
+
+        if (view.type === 'coverflow') {
+          if (!state.allTracks.length) return;
+          state.coverFlowIndex = (state.coverFlowIndex + delta + state.allTracks.length) % state.allTracks.length;
+          renderCurrentView();
+          return;
+        }
+
+        const listPane = viewportEl.querySelector('.menu-list-pane');
+        if (!listPane) return;
+        const rows = listPane.querySelectorAll('.menu-item');
+        if (!rows.length) return;
+
+        rows[state.selectedIndex]?.classList.remove('selected');
+        state.selectedIndex = (state.selectedIndex + delta + rows.length) % rows.length;
+        rows[state.selectedIndex]?.classList.add('selected');
+        scrollSelectedIntoView(listPane);
+      }
+
+      /* =========================================================
+         12. Now Playing View (Cover <-> Lyrics <-> Scrub)
+      ========================================================= */
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '0:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+      }
+
+      function renderNowPlaying(panel) {
+        const t = state.currentTrack || state.allTracks[0];
+        if (!t) {
+          panel.innerHTML = `<div class="np-container"><div class="np-lyrics-empty">재생할 곡이 없습니다.<br/>[음악 및 커버 추가]에서 MP3를 추가해주세요.</div></div>`;
+          return;
+        }
+
+        const idxText = state.queue.length > 0 ? `${state.queueIndex + 1} / ${state.queue.length}` : '1 / 1';
+        const modeLabel = state.npSubMode === 'cover'
+          ? '앨범 커버 모드 (중앙 버튼: 가사 보기)'
+          : state.npSubMode === 'lyrics'
+            ? '가사 모드 (중앙 버튼: 스크럽 탐색)'
+            : '탐색 모드 (휠 회전: 구간 이동)';
+
+        const lyricsText = resolveLyrics(t);
+
+        let centerHtml = '';
+        if (state.npSubMode === 'lyrics') {
+          if (lyricsText) {
+            centerHtml = `<div class="np-lyrics-box">${escapeHtml(lyricsText)}</div>`;
+          } else {
+            centerHtml = `
+              <div class="np-lyrics-box">
+                <div class="np-lyrics-empty">
+                  <div>등록된 가사가 없습니다.</div>
+                  <div style="font-size:10.5px;">[음악 및 커버 추가 &gt; 곡별 가사 입력]에서 가사나 .lrc 파일을 추가할 수 있습니다.</div>
+                </div>
+              </div>`;
+          }
+        } else {
+          centerHtml = `
+            <div class="np-main">
+              <div class="np-cover-wrap">
+                <img class="np-cover" src="${t.displayCover}" alt="Album Cover" />
+              </div>
+              <div class="np-meta">
+                <div class="np-track-index">${idxText}</div>
+                <div class="np-title">${escapeHtml(t.title)}</div>
+                <div class="np-artist">${escapeHtml(t.artist)}</div>
+                <div class="np-album">${escapeHtml(t.album)}</div>
+                <div class="np-mode-pill">${modeLabel}</div>
+              </div>
+            </div>`;
+        }
+
+        const dur = audio.duration || 0;
+        const cur = audio.currentTime || 0;
+        const pct = dur > 0 ? (cur / dur) * 100 : 0;
+
+        panel.innerHTML = `
+          <div class="np-container">
+            ${centerHtml}
+            <div class="np-bottom">
+              <div class="bar-track" id="np-bar-track">
+                <div class="bar-fill ${state.npSubMode === 'scrub' ? 'scrub-mode' : ''}" id="np-bar-fill" style="width:${pct}%"></div>
+              </div>
+              <div class="np-times">
+                <span id="np-cur-time">${formatTime(cur)}</span>
+                <span>${state.npSubMode === 'scrub' ? '◀ 휠로 구간 탐색 ▶' : `볼륨 ${Math.round(state.volume * 100)}%`}</span>
+                <span id="np-rem-time">-${formatTime(Math.max(0, dur - cur))}</span>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      function updateNowPlayingProgressDOM() {
+        const fill = document.getElementById('np-bar-fill');
+        const curEl = document.getElementById('np-cur-time');
+        const remEl = document.getElementById('np-rem-time');
+        if (!fill || !curEl || !remEl) return;
+        const dur = audio.duration || 0;
+        const cur = audio.currentTime || 0;
+        const pct = dur > 0 ? (cur / dur) * 100 : 0;
+        fill.style.width = `${pct}%`;
+        curEl.textContent = formatTime(cur);
+        remEl.textContent = `-${formatTime(Math.max(0, dur - cur))}`;
+      }
+
+      /* =========================================================
+         13. 3D Cover Flow View
+      ========================================================= */
+      function renderCoverFlow(panel) {
+        const tracks = state.allTracks;
+        if (!tracks.length) {
+          panel.innerHTML = `<div class="coverflow-container"><div style="margin:auto;">표시할 앨범이 없습니다.</div></div>`;
+          return;
+        }
+        if (state.coverFlowIndex >= tracks.length) state.coverFlowIndex = 0;
+
+        const container = document.createElement('div');
+        container.className = 'coverflow-container';
+
+        const stage = document.createElement('div');
+        stage.className = 'cf-stage';
+
+        // Render only visible window (-3 to +3) for smooth performance even with 80+ tracks
+        const centerIdx = state.coverFlowIndex;
+        for (let offset = -3; offset <= 3; offset++) {
+          const idx = (centerIdx + offset + tracks.length) % tracks.length;
+          const tr = tracks[idx];
+          const card = document.createElement('div');
+          card.className = 'cf-card';
+
+          const abs = Math.abs(offset);
+          const sign = offset < 0 ? -1 : 1;
+          let transform = '';
+          if (offset === 0) {
+            transform = 'translateX(0px) translateZ(45px) rotateY(0deg) scale(1.06)';
+          } else {
+            const tx = sign * (68 + (abs - 1) * 34);
+            const tz = -35 * abs;
+            const ry = -sign * 56;
+            transform = `translateX(${tx}px) translateZ(${tz}px) rotateY(${ry}deg) scale(0.92)`;
+          }
+          card.style.transform = transform;
+          card.style.zIndex = String(10 - abs);
+          card.style.opacity = abs === 3 ? '0.45' : '1';
+
+          const img = document.createElement('img');
+          img.src = tr.displayCover;
+          img.alt = tr.title;
+          card.appendChild(img);
+
+          card.addEventListener('click', () => {
+            if (state.settings.hold) return;
+            if (offset === 0) {
+              playTrackFromQueue(tracks, idx);
+              pushView({ type: 'nowplaying', title: '지금 재생 중' });
+            } else {
+              state.coverFlowIndex = idx;
+              playClickTick(false);
+              renderCurrentView();
+            }
+          });
+
+          stage.appendChild(card);
+        }
+
+        const active = tracks[centerIdx];
+        const info = document.createElement('div');
+        info.className = 'cf-info';
+        info.innerHTML = `
+          <div class="cf-title">${escapeHtml(active.title)}</div>
+          <div class="cf-artist">${escapeHtml(active.artist)} — ${escapeHtml(active.album)}</div>
+        `;
+
+        container.appendChild(stage);
+        container.appendChild(info);
+        panel.appendChild(container);
+      }
+
+      /* =========================================================
+         14. Sub-Forms: Themes, Layout, Lyrics, Playlists
+      ========================================================= */
+      function renderThemeForm(panel) {
+        const s = state.settings;
+        panel.innerHTML = `
+          <div class="lcd-form-pane">
+            <div class="lcd-card">
+              <div class="lcd-card-title">프리셋 테마 선택</div>
+              <div style="display:flex; gap:6px;">
+                <button class="lcd-btn ${s.theme === 'silver' ? '' : 'secondary'}" data-theme="silver" style="flex:1;">실버</button>
+                <button class="lcd-btn ${s.theme === 'black' ? '' : 'secondary'}" data-theme="black" style="flex:1;">블랙</button>
+                <button class="lcd-btn ${s.theme === 'white' ? '' : 'secondary'}" data-theme="white" style="flex:1;">화이트</button>
+              </div>
+            </div>
+            <div class="lcd-card">
+              <div class="lcd-card-title">커스텀 컬러 직접 지정</div>
+              <div class="color-row">
+                <span>본체 바디 색상</span>
+                <input type="color" id="pick-body-color" value="${s.customBodyColor}" />
+              </div>
+              <div class="color-row">
+                <span>클릭휠 색상</span>
+                <input type="color" id="pick-wheel-color" value="${s.customWheelColor}" />
+              </div>
+              <button class="lcd-btn" id="apply-custom-theme">커스텀 컬러 적용</button>
+            </div>
+          </div>`;
+
+        panel.querySelectorAll('[data-theme]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            await saveSetting('theme', btn.dataset.theme);
+            renderCurrentView();
+          });
+        });
+
+        panel.querySelector('#apply-custom-theme').addEventListener('click', async () => {
+          const b = panel.querySelector('#pick-body-color').value;
+          const w = panel.querySelector('#pick-wheel-color').value;
+          await saveSetting('customBodyColor', b);
+          await saveSetting('customWheelColor', w);
+          await saveSetting('theme', 'custom');
+          showToast('커스텀 컬러 적용 완료');
+          renderCurrentView();
+        });
+      }
+
+      function renderLayoutForm(panel) {
+        const s = state.settings;
+        panel.innerHTML = `
+          <div class="lcd-form-pane">
+            <div class="lcd-card">
+              <div class="lcd-card-title">화면 여백 배율 (${Math.round(s.padScale * 100)}%)</div>
+              <input type="range" id="range-pad" min="0.6" max="1.6" step="0.1" value="${s.padScale}" />
+            </div>
+            <div class="lcd-card">
+              <div class="lcd-card-title">클릭휠 크기 비율 (${Math.round(s.wheelScale * 100)}%)</div>
+              <input type="range" id="range-wheel" min="0.8" max="1.15" step="0.05" value="${s.wheelScale}" />
+            </div>
+            <button class="lcd-btn secondary" id="reset-layout-btn">기본 비율로 복원</button>
+          </div>`;
+
+        panel.querySelector('#range-pad').addEventListener('input', async (e) => {
+          await saveSetting('padScale', parseFloat(e.target.value));
+        });
+        panel.querySelector('#range-wheel').addEventListener('input', async (e) => {
+          await saveSetting('wheelScale', parseFloat(e.target.value));
+        });
+        panel.querySelector('#reset-layout-btn').addEventListener('click', async () => {
+          await saveSetting('padScale', 1.0);
+          await saveSetting('wheelScale', 1.0);
+          renderCurrentView();
+        });
+      }
+
+      function renderLyricsForm(panel, trackId) {
+        const track = state.allTracks.find((t) => t.id === trackId);
+        if (!track) return;
+        const currentLyrics = resolveLyrics(track);
+
+        panel.innerHTML = `
+          <div class="lcd-form-pane">
+            <div class="lcd-card">
+              <div class="lcd-card-title">${escapeHtml(track.title)} - 가사 편집</div>
+              <textarea id="lyrics-textarea" class="lcd-textarea" placeholder="가사를 직접 입력하거나 붙여넣으세요...">${escapeHtml(currentLyrics)}</textarea>
+              <div style="display:flex; gap:6px;">
+                <button class="lcd-btn secondary" id="btn-load-lrc" style="flex:1;">.lrc / .txt 불러오기</button>
+                <button class="lcd-btn" id="btn-save-lyrics" style="flex:1;">저장</button>
+              </div>
+            </div>
+          </div>`;
+
+        panel.querySelector('#btn-load-lrc').addEventListener('click', () => {
+          state.targetTrackId = trackId;
+          document.getElementById('input-lyrics').click();
+        });
+
+        panel.querySelector('#btn-save-lyrics').addEventListener('click', async () => {
+          const text = panel.querySelector('#lyrics-textarea').value;
+          await saveTrackOverride(trackId, { lyrics: text });
+          showToast('가사가 저장되었습니다');
+          popView();
+        });
+      }
+
+      function renderCreatePlaylistForm(panel) {
+        panel.innerHTML = `
+          <div class="lcd-form-pane">
+            <div class="lcd-card">
+              <div class="lcd-card-title">새 플레이리스트 이름</div>
+              <input id="new-pl-name" class="lcd-input" type="text" placeholder="예: 출퇴근 플레이리스트" />
+              <button id="btn-create-pl" class="lcd-btn">생성하기</button>
+            </div>
+          </div>`;
+
+        panel.querySelector('#btn-create-pl').addEventListener('click', async () => {
+          const name = panel.querySelector('#new-pl-name').value.trim();
+          if (!name) {
+            showToast('이름을 입력하세요');
+            return;
+          }
+          const pl = { id: 'pl_' + Date.now(), name, trackIds: [] };
+          state.playlists.push(pl);
+          await dbPut('playlists', pl);
+          showToast(`"${name}" 생성됨`);
+          popView();
+        });
+      }
+
+      function renderEditPlaylistForm(panel, playlistId) {
+        const pl = state.playlists.find((p) => p.id === playlistId);
+        if (!pl) return;
+
+        const currentItemsHtml = pl.trackIds.map((tid, idx) => {
+          const tr = state.allTracks.find((t) => t.id === tid);
+          if (!tr) return '';
+          return `
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; padding:4px 0; border-bottom:1px solid #e2e8f0;">
+              <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${idx + 1}. ${escapeHtml(tr.title)}</span>
+              <button class="lcd-btn secondary" data-up="${idx}" style="padding:2px 6px;">▲</button>
+              <button class="lcd-btn secondary" data-down="${idx}" style="padding:2px 6px;">▼</button>
+              <button class="lcd-btn danger" data-del="${idx}" style="padding:2px 6px;">✕</button>
+            </div>`;
+        }).join('');
+
+        const optionsHtml = state.allTracks.map((t) => `<option value="${t.id}">${escapeHtml(t.title)} - ${escapeHtml(t.artist)}</option>`).join('');
+
+        panel.innerHTML = `
+          <div class="lcd-form-pane">
+            <div class="lcd-card">
+              <div class="lcd-card-title">플레이리스트 이름 변경 / 삭제</div>
+              <div style="display:flex; gap:6px;">
+                <input id="rename-pl-input" class="lcd-input" value="${escapeHtml(pl.name)}" />
+                <button id="btn-rename-pl" class="lcd-btn">변경</button>
+              </div>
+              <button id="btn-delete-pl" class="lcd-btn danger">플레이리스트 삭제</button>
+            </div>
+
+            <div class="lcd-card">
+              <div class="lcd-card-title">곡 추가하기</div>
+              <select id="select-add-track" class="lcd-select">${optionsHtml}</select>
+              <button id="btn-add-track-pl" class="lcd-btn">목록에 추가</button>
+            </div>
+
+            <div class="lcd-card">
+              <div class="lcd-card-title">수록곡 순서 / 제거 (${pl.trackIds.length}곡)</div>
+              ${currentItemsHtml || '<div style="color:#64748b;">추가된 곡이 없습니다.</div>'}
+            </div>
+          </div>`;
+
+        panel.querySelector('#btn-rename-pl').addEventListener('click', async () => {
+          const newName = panel.querySelector('#rename-pl-input').value.trim();
+          if (!newName) return;
+          pl.name = newName;
+          currentView().title = newName;
+          await dbPut('playlists', pl);
+          showToast('이름이 변경되었습니다');
+          renderCurrentView();
+        });
+
+        panel.querySelector('#btn-delete-pl').addEventListener('click', async () => {
+          await dbDelete('playlists', pl.id);
+          state.playlists = state.playlists.filter((p) => p.id !== pl.id);
+          showToast('플레이리스트 삭제됨');
+          popView();
+          popView();
+        });
+
+        panel.querySelector('#btn-add-track-pl').addEventListener('click', async () => {
+          const tid = panel.querySelector('#select-add-track').value;
+          if (!tid) return;
+          pl.trackIds.push(tid);
+          await dbPut('playlists', pl);
+          showToast('곡이 추가되었습니다');
+          renderCurrentView();
+        });
+
+        panel.querySelectorAll('[data-up]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const i = Number(btn.dataset.up);
+            if (i <= 0) return;
+            [pl.trackIds[i - 1], pl.trackIds[i]] = [pl.trackIds[i], pl.trackIds[i - 1]];
+            await dbPut('playlists', pl);
+            renderCurrentView();
+          });
+        });
+
+        panel.querySelectorAll('[data-down]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const i = Number(btn.dataset.down);
+            if (i >= pl.trackIds.length - 1) return;
+            [pl.trackIds[i + 1], pl.trackIds[i]] = [pl.trackIds[i], pl.trackIds[i + 1]];
+            await dbPut('playlists', pl);
+            renderCurrentView();
+          });
+        });
+
+        panel.querySelectorAll('[data-del]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const i = Number(btn.dataset.del);
+            pl.trackIds.splice(i, 1);
+            await dbPut('playlists', pl);
+            renderCurrentView();
+          });
+        });
+      }
+
+      /* =========================================================
+         15. File Input Handlers (MP3 Batch Import, Cover Art, Lyrics)
+      ========================================================= */
+      async function saveTrackOverride(trackId, patch) {
+        const existing = (await dbGet('trackOverrides', trackId)) || { id: trackId };
+        const updated = { ...existing, ...patch };
+        await dbPut('trackOverrides', updated);
+
+        if (!state.overrides[trackId]) state.overrides[trackId] = {};
+        if (patch.customCoverBlob instanceof Blob) {
+          const url = URL.createObjectURL(patch.customCoverBlob);
+          state.activeObjectUrls.add(url);
+          state.overrides[trackId].customCoverUrl = url;
+        }
+        if (typeof patch.lyrics === 'string') {
+          state.overrides[trackId].lyrics = patch.lyrics;
+        }
+        rebuildMergedLibrary();
+      }
+
+      document.getElementById('input-mp3').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (!files.length) return;
+
+        showToast(`${files.length}곡 태그 분석 및 저장 중...`);
+        let lastAddedId = null;
+
+        for (const file of files) {
+          const meta = await parseId3Tags(file);
+          const id = 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+          lastAddedId = id;
+
+          const trackMeta = {
+            id,
+            title: meta.title,
+            artist: meta.artist,
+            album: meta.album,
+            lyrics: meta.lyrics,
+            isLocal: true
+          };
+
+          await dbPut('tracks', trackMeta);
+          await dbPut('blobs', {
+            id,
+            audioBlob: file,
+            embeddedCoverBlob: meta.pictureBlob || null
+          });
+
+          let embeddedCoverUrl = '';
+          if (meta.pictureBlob) {
+            embeddedCoverUrl = URL.createObjectURL(meta.pictureBlob);
+            state.activeObjectUrls.add(embeddedCoverUrl);
+          }
+
+          state.localTracks.push({
+            ...trackMeta,
+            embeddedCoverUrl
+          });
+        }
+
+        rebuildMergedLibrary();
+        showToast(`${files.length}곡 추가 완료!`);
+        renderCurrentView();
+
+        // Offer optional custom cover linking if a single track was added
+        if (files.length === 1 && lastAddedId) {
+          setTimeout(() => {
+            if (confirm('방금 추가한 곡에 별도의 앨범 사진(JPG/PNG/WEBP)을 바로 연결할까요?')) {
+              state.targetTrackId = lastAddedId;
+              document.getElementById('input-cover').click();
+            }
+          }, 250);
+        }
+      });
+
+      document.getElementById('input-cover').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!file || !state.targetTrackId) return;
+
+        await saveTrackOverride(state.targetTrackId, { customCoverBlob: file });
+        showToast('커스텀 앨범 사진이 적용되었습니다');
+        renderCurrentView();
+      });
+
+      document.getElementById('input-lyrics').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!file || !state.targetTrackId) return;
+
+        const text = await file.text();
+        await saveTrackOverride(state.targetTrackId, { lyrics: text });
+        showToast('가사 파일이 저장되었습니다');
+        renderCurrentView();
+      });
+
+      /* =========================================================
+         16. Click Wheel Pointer Events (Rotation + Directional Buttons)
+      ========================================================= */
+      const wheelEl = document.getElementById('click-wheel');
+      const centerBtn = document.getElementById('center-button');
+
+      let isTrackingWheel = false;
+      let lastAngle = null;
+      let accumAngle = 0;
+      let pointerMoved = false;
+      let downButtonZone = null;
+      let seekInterval = null;
+      let longPressFired = false;
+
+      const STEP_ANGLE = 18; // degrees per tick
+
+      function getPointerAngle(clientX, clientY) {
+        const rect = wheelEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        return Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI);
+      }
+
+      function detectButtonZone(clientX, clientY) {
+        const rect = wheelEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = clientX - cx;
+        const dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        const radius = rect.width / 2;
+
+        if (dist <= radius * 0.38) return 'center';
+        const deg = Math.atan2(dy, dx) * (180 / Math.PI);
+        if (deg >= -135 && deg < -45) return 'menu';
+        if (deg >= -45 && deg < 45) return 'next';
+        if (deg >= 45 && deg < 135) return 'play';
+        return 'prev';
+      }
+
+      function clearSeekTimer() {
+        if (seekInterval) {
+          clearInterval(seekInterval);
+          seekInterval = null;
+        }
+      }
+
+      wheelEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (state.settings.hold) {
+          showToast('🔒 HOLD 상태입니다 (설정에서 해제)');
+          return;
+        }
+
+        wheelEl.setPointerCapture(e.pointerId);
+        isTrackingWheel = true;
+        pointerMoved = false;
+        longPressFired = false;
+        lastAngle = getPointerAngle(e.clientX, e.clientY);
+        accumAngle = 0;
+        downButtonZone = detectButtonZone(e.clientX, e.clientY);
+
+        if (downButtonZone === 'center') {
+          centerBtn.classList.add('pressed');
+        } else if (downButtonZone === 'next' || downButtonZone === 'prev') {
+          // Long-press fast-forward / rewind support
+          const dir = downButtonZone === 'next' ? 1 : -1;
+          seekInterval = setTimeout(() => {
+            longPressFired = true;
+            seekInterval = setInterval(() => {
+              if (isFinite(audio.duration)) {
+                audio.currentTime = Math.min(audio.duration, Math.max(0, audio.currentTime + dir * 4));
+                playClickTick(false);
+              }
+            }, 180);
+          }, 420);
+        }
+      });
+
+      wheelEl.addEventListener('pointermove', (e) => {
+        if (!isTrackingWheel || state.settings.hold) return;
+        if (downButtonZone === 'center') return;
+
+        const currentAngle = getPointerAngle(e.clientX, e.clientY);
+        let delta = currentAngle - lastAngle;
+        if (delta > 180) delta -= 360;
+        if (delta < -180) delta += 360;
+
+        if (Math.abs(delta) > 2) {
+          pointerMoved = true;
+          clearSeekTimer();
+        }
+
+        accumAngle += delta;
+        lastAngle = currentAngle;
+
+        while (Math.abs(accumAngle) >= STEP_ANGLE) {
+          const step = accumAngle > 0 ? 1 : -1;
+          accumAngle -= step * STEP_ANGLE;
+          playClickTick(false);
+          updateMenuSelectionOnly(step);
+        }
+      });
+
+      function handleWheelRelease(e) {
+        if (!isTrackingWheel) return;
+        isTrackingWheel = false;
+        centerBtn.classList.remove('pressed');
+        clearSeekTimer();
+
+        if (state.settings.hold) return;
+
+        // If user tapped a button zone without rotating the wheel
+        if (!pointerMoved && !longPressFired && downButtonZone) {
+          playClickTick(true);
+          triggerWheelButton(downButtonZone);
+        }
+        downButtonZone = null;
+      }
+
+      wheelEl.addEventListener('pointerup', handleWheelRelease);
+      wheelEl.addEventListener('pointercancel', handleWheelRelease);
+
+      function triggerWheelButton(zone) {
+        const view = currentView();
+        if (zone === 'menu') {
+          popView();
+          return;
+        }
+        if (zone === 'play') {
+          togglePlayPause();
+          return;
+        }
+        if (zone === 'next') {
+          if (view.type === 'coverflow') {
+            updateMenuSelectionOnly(1);
+          } else {
+            playNextTrack();
+          }
+          return;
+        }
+        if (zone === 'prev') {
+          if (view.type === 'coverflow') {
+            updateMenuSelectionOnly(-1);
+          } else {
+            playPrevTrack();
+          }
+          return;
+        }
+        if (zone === 'center') {
+          if (view.type === 'nowplaying') {
+            const modes = ['cover', 'lyrics', 'scrub'];
+            const nextIdx = (modes.indexOf(state.npSubMode) + 1) % modes.length;
+            state.npSubMode = modes[nextIdx];
+            renderCurrentView();
+            return;
+          }
+          if (view.type === 'coverflow') {
+            if (state.allTracks.length > 0) {
+              playTrackFromQueue(state.allTracks, state.coverFlowIndex);
+              pushView({ type: 'nowplaying', title: '지금 재생 중' });
+            }
+            return;
+          }
+          const items = getMenuItemsForView(view);
+          const chosen = items[state.selectedIndex];
+          if (chosen && chosen.action) chosen.action();
+        }
+      }
+
+      /* =========================================================
+         17. Clock, Toast & Utility Helpers
+      ========================================================= */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('lcd-toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+      }
+
+      function updateClock() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const clockEl = document.getElementById('status-clock');
+        if (clockEl) clockEl.textContent = `${hh}:${mm}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /* =========================================================
+         18. App Initialization
+      ========================================================= */
+      async function init() {
+        updateClock();
+        setInterval(updateClock, 15000);
+
+        await openDatabase();
+        await loadBuiltinTracks();
+        await hydrateFromIndexedDB();
+        applySettings();
+
+        pushView({ type: 'main', title: 'iPod' });
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
